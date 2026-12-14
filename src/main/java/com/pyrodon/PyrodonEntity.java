@@ -1,6 +1,7 @@
 package com.pyrodon;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
@@ -25,12 +26,11 @@ import net.minecraft.world.phys.Vec3;
 
 public class PyrodonEntity extends Monster {
     // ===== Настройки силы =====
-    /** Во сколько раз уменьшается урон по боссу: 1024 * 100 = 102 400 эффективных HP. */
     private static final float TOUGHNESS = 100.0F;
     private static final float KILL_DAMAGE = 1000.0F;
     private static final double SIGHT = 128.0;
-    private static final double BEAM_RANGE = 90.0;
-    private static final double NOVA_RADIUS = 32.0;
+    private static final double BEAM_RANGE = 160.0;
+    private static final double NOVA_RADIUS = 48.0;
 
     private final ServerBossEvent bossBar = new ServerBossEvent(
             Component.translatable("entity.pyrodon.pyrodon"),
@@ -59,7 +59,6 @@ public class PyrodonEntity extends Monster {
                 .add(Attributes.FOLLOW_RANGE, SIGHT);
     }
 
-    /** Кого убивать: всё живое, кроме креатива, наблюдателей и других пиродонов. */
     private boolean isPrey(LivingEntity e) {
         if (e == this || !e.isAlive() || e instanceof PyrodonEntity || e instanceof ArmorStand) return false;
         if (e instanceof Player p) return !p.isCreative() && !p.isSpectator();
@@ -68,7 +67,7 @@ public class PyrodonEntity extends Monster {
 
     private void slay(LivingEntity e) {
         if (e instanceof EnderDragon) {
-            e.kill(); // дракон не получает обычный урон от мобов
+            e.kill();
             return;
         }
         e.hurt(damageSources().indirectMagic(this, this), KILL_DAMAGE);
@@ -96,6 +95,14 @@ public class PyrodonEntity extends Monster {
         return best;
     }
 
+    /** Частицы, видимые издалека. */
+    private void particles(ServerLevel world, ParticleOptions type, double x, double y, double z,
+                           int count, double spread, double speed) {
+        for (ServerPlayer player : world.players()) {
+            world.sendParticles(player, type, true, x, y, z, count, spread, spread, spread, speed);
+        }
+    }
+
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
@@ -113,15 +120,12 @@ public class PyrodonEntity extends Monster {
                 setTarget(nearest);
                 target = nearest;
             }
+            heal(10.0F);
+            slayAround(3.0);
+            breakBlocks(world);
         }
 
-        // регенерация: около 2000 эффективных HP в секунду
-        if (tickCount % 10 == 0) heal(10.0F);
-        // смертельная аура вблизи
-        if (tickCount % 10 == 0) slayAround(3.0);
-        if (tickCount % 10 == 0) breakBlocks(world);
-
-        world.sendParticles(ParticleTypes.FLAME, getX(), getY() + 6, getZ(), 6, 3, 2, 3, 0.02);
+        particles(world, ParticleTypes.FLAME, getX(), getY() + 60, getZ(), 10, 10, 0.02);
 
         if (beamCooldown > 0) beamCooldown--;
         if (novaCooldown > 0) novaCooldown--;
@@ -132,34 +136,32 @@ public class PyrodonEntity extends Monster {
         }
 
         getLookControl().setLookAt(target, 30.0F, 30.0F);
-        if (distanceToSqr(target) > 36) {
-            if (!getNavigation().moveTo(target, 1.2)) {
-                getMoveControl().setWantedPosition(target.getX(), target.getY(), target.getZ(), 1.2);
-            }
+        if (distanceToSqr(target) > 225) {
+            getMoveControl().setWantedPosition(target.getX(), target.getY(), target.getZ(), 1.2);
         }
 
-        // огненный луч: 1 секунда зарядки, 2 секунды огня
-        if (beamTicks == 0 && beamCooldown == 0 && distanceTo(target) < BEAM_RANGE && hasLineOfSight(target)) {
+        // огненный луч
+        if (beamTicks == 0 && beamCooldown == 0 && distanceTo(target) < BEAM_RANGE) {
             beamTicks = 60;
-            playSound(SoundEvents.ENDER_DRAGON_GROWL, 8.0F, 0.6F);
+            playSound(SoundEvents.ENDER_DRAGON_GROWL, 16.0F, 0.5F);
         }
         if (beamTicks > 0) {
             beamTicks--;
             if (beamTicks < 40) fireBeam(world, target);
-            else world.sendParticles(ParticleTypes.LAVA, getX(), getY() + 7, getZ(), 10, 1, 1, 1, 0);
+            else particles(world, ParticleTypes.LAVA, getX(), getY() + 75, getZ(), 20, 3, 0);
             if (beamTicks == 0) beamCooldown = 80;
         }
 
         // огненная сверхновая
         if (novaCooldown == 0 && distanceTo(target) < NOVA_RADIUS) {
             novaCooldown = 300;
-            playSound(SoundEvents.WARDEN_SONIC_BOOM, 8.0F, 0.5F);
-            world.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY() + 3, getZ(), 12, 10, 2, 10, 0);
-            world.sendParticles(ParticleTypes.FLAME, getX(), getY() + 2, getZ(), 1500, 4, 1, 4, 1.2);
+            playSound(SoundEvents.WARDEN_SONIC_BOOM, 16.0F, 0.5F);
+            particles(world, ParticleTypes.EXPLOSION_EMITTER, getX(), getY() + 3, getZ(), 20, 18, 0);
+            particles(world, ParticleTypes.FLAME, getX(), getY() + 2, getZ(), 2000, 6, 1.5);
             slayAround(NOVA_RADIUS);
         }
 
-        // метеоритный удар по цели, достаёт и за укрытием
+        // метеоритный удар
         if (meteorCooldown == 0) {
             meteorCooldown = 100;
             world.explode(this, target.getX(), target.getY() + 1, target.getZ(),
@@ -169,17 +171,19 @@ public class PyrodonEntity extends Monster {
     }
 
     private void fireBeam(ServerLevel world, LivingEntity target) {
-        Vec3 start = position().add(0, 6.5, 0);
+        Vec3 start = position().add(0, 75.0, 0);
         Vec3 dir = target.getBoundingBox().getCenter().subtract(start).normalize();
         Vec3 end = start.add(dir.scale(BEAM_RANGE));
-        for (double d = 4; d < BEAM_RANGE; d += 1.0) {
-            Vec3 p = start.add(dir.scale(d));
-            world.sendParticles(ParticleTypes.FLAME, p.x, p.y, p.z, 4, 0.4, 0.4, 0.4, 0.01);
+        if (beamTicks % 2 == 0) {
+            for (double d = 8; d < BEAM_RANGE; d += 3.0) {
+                Vec3 p = start.add(dir.scale(d));
+                particles(world, ParticleTypes.FLAME, p.x, p.y, p.z, 8, 1.0, 0.01);
+            }
         }
         if (beamTicks % 5 != 0) return;
         for (LivingEntity e : world.getEntitiesOfClass(LivingEntity.class,
-                new AABB(start, end).inflate(3), this::isPrey)) {
-            if (e.getBoundingBox().inflate(2).clip(start, end).isPresent()) slay(e);
+                new AABB(start, end).inflate(4), this::isPrey)) {
+            if (e.getBoundingBox().inflate(3).clip(start, end).isPresent()) slay(e);
         }
     }
 
@@ -188,12 +192,11 @@ public class PyrodonEntity extends Monster {
         AABB box = getBoundingBox().inflate(1.0, 0, 1.0);
         for (BlockPos pos : BlockPos.betweenClosed(
                 (int) Math.floor(box.minX), (int) Math.floor(box.minY) + 1, (int) Math.floor(box.minZ),
-                (int) Math.floor(box.maxX), (int) Math.floor(box.maxY), (int) Math.floor(box.maxZ))) {
+                (int) Math.floor(box.maxX), (int) Math.floor(box.minY) + 12, (int) Math.floor(box.maxZ))) {
             BlockState state = world.getBlockState(pos);
             float hardness = state.getDestroySpeed(world, pos);
-            // бедрок и обсидиан остаются целыми
             if (!state.isAir() && hardness >= 0 && hardness < 50) {
-                world.destroyBlock(pos, false, this);
+                world.removeBlock(pos, false);
             }
         }
     }
