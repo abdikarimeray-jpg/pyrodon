@@ -18,7 +18,7 @@ public class PyrodonMod implements ModInitializer {
     public static final EntityType<PyrodonEntity> PYRODON = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, id("pyrodon"),
             EntityType.Builder.of(PyrodonEntity::new, MobCategory.MONSTER)
-                    .sized(7.0F, 8.0F)
+                    .sized(30.0F, 95.0F)
                     .fireImmune()
                     .clientTrackingRange(16)
                     .build("pyrodon"));
