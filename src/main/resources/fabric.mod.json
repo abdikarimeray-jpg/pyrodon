@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "pyrodon",
+  "version": "1.0.0",
+  "name": "Pyrodon",
+  "description": "Огненный колосс, уничтожающий всё живое.",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.pyrodon.PyrodonMod"],
+    "client": ["com.pyrodon.client.PyrodonClient"]
+  },
+  "depends": { "fabricloader": ">=0.15.11", "minecraft": "1.21.1", "java": ">=21", "fabric-api": "*" }
+}
