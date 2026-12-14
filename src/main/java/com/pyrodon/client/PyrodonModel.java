@@ -12,19 +12,19 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
 
-/** Четвероногий магмовый колосс с рогами и вулканом на спине. */
 public class PyrodonModel extends HierarchicalModel<PyrodonEntity> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(PyrodonMod.id("pyrodon"), "main");
-    private static final String[] LEGS = {"leg0", "leg1", "leg2", "leg3"};
 
-    private final ModelPart root;
-    private final ModelPart head;
-    private final ModelPart[] legs = new ModelPart[4];
+    private final ModelPart root, head, leftLeg, rightLeg, leftArm, rightArm, tail;
 
     public PyrodonModel(ModelPart root) {
         this.root = root;
         this.head = root.getChild("head");
-        for (int i = 0; i < 4; i++) legs[i] = root.getChild(LEGS[i]);
+        this.leftLeg = root.getChild("left_leg");
+        this.rightLeg = root.getChild("right_leg");
+        this.leftArm = root.getChild("left_arm");
+        this.rightArm = root.getChild("right_arm");
+        this.tail = root.getChild("tail");
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -32,31 +32,36 @@ public class PyrodonModel extends HierarchicalModel<PyrodonEntity> {
         PartDefinition root = mesh.getRoot();
 
         root.addOrReplaceChild("body", CubeListBuilder.create().texOffs(0, 0)
-                .addBox(-12, -4, -16, 24, 16, 32), PartPose.ZERO);
-        root.addOrReplaceChild("volcano", CubeListBuilder.create()
-                .texOffs(0, 50).addBox(-8, -10, -6, 16, 6, 16)
-                .texOffs(0, 50).addBox(-5, -15, -3, 10, 5, 10), PartPose.ZERO);
+                .addBox(-8, -6, -6, 16, 16, 12), PartPose.ZERO);
+        root.addOrReplaceChild("shoulders", CubeListBuilder.create().texOffs(0, 50)
+                .addBox(-12, -10, -4, 8, 6, 8)
+                .addBox(4, -10, -4, 8, 6, 8), PartPose.ZERO);
 
-        PartDefinition head = root.addOrReplaceChild("head", CubeListBuilder.create()
-                .texOffs(64, 50).addBox(-8, -7, -14, 16, 13, 14), PartPose.offset(0, 4, -16));
-        head.addOrReplaceChild("horns", CubeListBuilder.create()
-                .texOffs(64, 100).addBox(-13, -9, -8, 5, 4, 4)
-                .texOffs(64, 100).addBox(8, -9, -8, 5, 4, 4)
-                .texOffs(64, 100).addBox(-14, -17, -8, 3, 9, 3)
-                .texOffs(64, 100).addBox(11, -17, -8, 3, 9, 3), PartPose.ZERO);
-        head.addOrReplaceChild("eyes", CubeListBuilder.create()
-                .texOffs(0, 100).addBox(-6, -4, -14.5F, 4, 2, 1)
-                .texOffs(0, 100).addBox(2, -4, -14.5F, 4, 2, 1), PartPose.ZERO);
+        PartDefinition head = root.addOrReplaceChild("head", CubeListBuilder.create().texOffs(64, 0)
+                .addBox(-5, -10, -9, 10, 10, 12), PartPose.offset(0, -6, -2));
+        head.addOrReplaceChild("horns", CubeListBuilder.create().texOffs(64, 100)
+                .addBox(-8, -10, -3, 3, 3, 3)
+                .addBox(5, -10, -3, 3, 3, 3)
+                .addBox(-8, -16, -3, 2, 6, 2)
+                .addBox(6, -16, -3, 2, 6, 2), PartPose.ZERO);
+        head.addOrReplaceChild("eyes", CubeListBuilder.create().texOffs(0, 100)
+                .addBox(-4, -7, -9.5F, 3, 2, 1)
+                .addBox(1, -7, -9.5F, 3, 2, 1), PartPose.ZERO);
 
-        root.addOrReplaceChild("tail", CubeListBuilder.create()
-                .texOffs(0, 50).addBox(-5, 0, 16, 10, 9, 14)
-                .texOffs(0, 100).addBox(-4, 0, 30, 8, 7, 6), PartPose.ZERO);
+        root.addOrReplaceChild("left_arm", CubeListBuilder.create().texOffs(64, 50)
+                .addBox(0, -2, -3, 6, 18, 6), PartPose.offset(8, -2, 0));
+        root.addOrReplaceChild("right_arm", CubeListBuilder.create().texOffs(64, 50)
+                .addBox(-6, -2, -3, 6, 18, 6), PartPose.offset(-8, -2, 0));
+        root.addOrReplaceChild("left_leg", CubeListBuilder.create().texOffs(64, 50)
+                .addBox(-3.5F, 0, -4, 7, 14, 8), PartPose.offset(5, 10, 0));
+        root.addOrReplaceChild("right_leg", CubeListBuilder.create().texOffs(64, 50)
+                .addBox(-3.5F, 0, -4, 7, 14, 8), PartPose.offset(-5, 10, 0));
 
-        float[][] pos = {{-10, -10}, {10, -10}, {-10, 10}, {10, 10}};
-        for (int i = 0; i < 4; i++) {
-            root.addOrReplaceChild(LEGS[i], CubeListBuilder.create().texOffs(64, 50)
-                    .addBox(-4, 0, -4, 8, 14, 8), PartPose.offset(pos[i][0], 10, pos[i][1]));
-        }
+        PartDefinition tail = root.addOrReplaceChild("tail", CubeListBuilder.create().texOffs(0, 50)
+                .addBox(-4, 0, 0, 8, 8, 12), PartPose.offset(0, 6, 5));
+        tail.addOrReplaceChild("tail_end", CubeListBuilder.create().texOffs(0, 50)
+                .addBox(-3, 0, 0, 6, 6, 12), PartPose.offset(0, 8, 10));
+
         return LayerDefinition.create(mesh, 128, 128);
     }
 
@@ -64,10 +69,12 @@ public class PyrodonModel extends HierarchicalModel<PyrodonEntity> {
     public void setupAnim(PyrodonEntity entity, float swing, float amount, float age, float yaw, float pitch) {
         head.yRot = yaw * Mth.DEG_TO_RAD;
         head.xRot = pitch * Mth.DEG_TO_RAD;
-        for (int i = 0; i < 4; i++) {
-            float phase = (i == 0 || i == 3) ? 0 : Mth.PI;
-            legs[i].xRot = Mth.cos(swing * 0.5F + phase) * amount;
-        }
+        float step = Mth.cos(swing * 0.4F) * amount;
+        leftLeg.xRot = step;
+        rightLeg.xRot = -step;
+        leftArm.xRot = -step * 0.6F;
+        rightArm.xRot = step * 0.6F;
+        tail.yRot = Mth.sin(age * 0.05F) * 0.25F;
     }
 
     @Override
