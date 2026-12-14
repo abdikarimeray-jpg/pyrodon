@@ -17,7 +17,7 @@ public class PyrodonRenderer extends MobRenderer<PyrodonEntity, PyrodonModel> {
 
     @Override
     protected void scale(PyrodonEntity entity, PoseStack pose, float partialTick) {
-        pose.scale(4.0F, 4.0F, 4.0F);
+        pose.scale(35.0F, 35.0F, 35.0F);
     }
 
     @Override
